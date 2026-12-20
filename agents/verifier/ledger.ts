@@ -16,9 +16,9 @@ export class LedgerVerifier {
       const checked = await this.data.getWalletActivity(delivery.targetAddress);
       return result(
         delivery,
-        'balanceLamports',
-        delivered.balanceLamports,
-        checked.balanceLamports,
+        'balanceStroops',
+        delivered.balanceStroops,
+        checked.balanceStroops,
         0
       );
     }
@@ -61,7 +61,8 @@ function result(
     checked: { field, delivered, reChecked, toleranceExceeded },
     action: toleranceExceeded ? 'refund' : 'release',
   };
-  if (toleranceExceeded)
+  if (toleranceExceeded) {
     verification.reason = `${field} differed beyond tolerance ${String(tolerance)}`;
+  }
   return verification;
 }

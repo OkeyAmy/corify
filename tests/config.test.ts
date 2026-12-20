@@ -1,77 +1,76 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Keypair } from '@solana/web3.js';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 import { validateSetup } from '../lib/config.js';
 
-describe('setup validation', () => {
+describe('Stellar setup validation', () => {
   it('reports missing live keys clearly', () => {
     const checks = validateSetup({
-      heliusRpcUrl: '',
-      birdeyeApiKey: '',
-      solanaRpcUrl: 'https://api.devnet.solana.com',
-      devnetKeypairPath: '',
+      stellarHorizonUrl: '',
+      stellarSorobanRpcUrl: 'https://soroban-testnet.stellar.org',
+      stellarNetworkPassphrase: 'Test SDF Network ; September 2015',
+      buyerKeypairPath: '',
       ledgerKeypairPath: '',
       sellerKeypairPath: '',
       sellerPublicKey: '',
-      coralSessionKeypairPath: '',
-      escrowProgramId: '',
-      coralBaseUrl: '',
-      coralAuthKey: '',
+      escrowContractId: '',
+      escrowAssetId: '',
       dataMode: 'live',
       settlementMode: 'live',
     });
 
-    expect(
-      checks.filter((check) => !check.ok).map((check) => check.name)
-    ).toContain('HELIUS_RPC_URL');
-    expect(
-      checks.filter((check) => !check.ok).map((check) => check.name)
-    ).toContain('BIRDEYE_API_KEY');
-    expect(
-      checks.filter((check) => !check.ok).map((check) => check.name)
-    ).toContain('DEVNET_KEYPAIR_PATH');
-    expect(
-      checks.filter((check) => !check.ok).map((check) => check.name)
-    ).toContain('SELLER_KEYPAIR_PATH');
+    const missing = checks
+      .filter((check) => !check.ok)
+      .map((check) => check.name);
+    expect(missing).toContain('STELLAR_HORIZON_URL');
+    expect(missing).toContain('BUYER_KEYPAIR_PATH');
+    expect(missing).toContain('SELLER_PUBLIC_KEY');
+    expect(missing).toContain('STELLAR_ESCROW_CONTRACT_ID');
+    expect(missing).toContain('STELLAR_ESCROW_ASSET_ID');
   });
 
-  it('accepts locally generated keypair files in live settlement mode', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'corify-test-'));
-    const buyer = Keypair.generate();
-    const ledger = Keypair.generate();
-    const seller = Keypair.generate();
-    const coralSession = Keypair.generate();
+  it('accepts locally generated Stellar keypair files and contract IDs in live mode', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'corify-stellar-test-'));
+    const buyer = Keypair.random();
+    const ledger = Keypair.random();
+    const seller = Keypair.random();
     writeFileSync(
       join(dir, 'buyer.json'),
-      JSON.stringify([...buyer.secretKey])
+      JSON.stringify({
+        publicKey: buyer.publicKey(),
+        secretKey: buyer.secret(),
+      })
     );
     writeFileSync(
       join(dir, 'ledger.json'),
-      JSON.stringify([...ledger.secretKey])
+      JSON.stringify({
+        publicKey: ledger.publicKey(),
+        secretKey: ledger.secret(),
+      })
     );
     writeFileSync(
       join(dir, 'seller.json'),
-      JSON.stringify([...seller.secretKey])
-    );
-    writeFileSync(
-      join(dir, 'coral-session.json'),
-      JSON.stringify([...coralSession.secretKey])
+      JSON.stringify({
+        publicKey: seller.publicKey(),
+        secretKey: seller.secret(),
+      })
     );
 
+    const escrowContractId = StrKey.encodeContract(Buffer.alloc(32, 1));
+    const escrowAssetId = StrKey.encodeContract(Buffer.alloc(32, 2));
+
     const checks = validateSetup({
-      heliusRpcUrl: 'https://mainnet.helius-rpc.com/?api-key=test',
-      birdeyeApiKey: 'bird',
-      solanaRpcUrl: 'https://api.devnet.solana.com',
-      devnetKeypairPath: join(dir, 'buyer.json'),
+      stellarHorizonUrl: 'https://horizon.stellar.org',
+      stellarSorobanRpcUrl: 'https://soroban-testnet.stellar.org',
+      stellarNetworkPassphrase: 'Test SDF Network ; September 2015',
+      buyerKeypairPath: join(dir, 'buyer.json'),
       ledgerKeypairPath: join(dir, 'ledger.json'),
       sellerKeypairPath: join(dir, 'seller.json'),
-      sellerPublicKey: seller.publicKey.toBase58(),
-      coralSessionKeypairPath: join(dir, 'coral-session.json'),
-      escrowProgramId: Keypair.generate().publicKey.toBase58(),
-      coralBaseUrl: 'http://localhost:5555',
-      coralAuthKey: 'dev',
+      sellerPublicKey: seller.publicKey(),
+      escrowContractId,
+      escrowAssetId,
       dataMode: 'live',
       settlementMode: 'live',
     });

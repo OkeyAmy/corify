@@ -15,10 +15,10 @@ export function createDepthScan(data: MainnetDataClient): SellerAgent {
         type: 'BID',
         requestId: want.requestId,
         sellerId: 'depthscan',
-        priceLamports: 5_000_000,
+        priceStroops: 5_000_000,
         confidence: 0.95,
         etaMs: 8_000,
-        claimSummary: 'current price + 24h volume + liquidity pool depth',
+        claimSummary: 'SDEX mid-price + 24h trade volume + order book depth',
       };
     },
     async deliver(want: WantMessage): Promise<DeliveryMessage> {

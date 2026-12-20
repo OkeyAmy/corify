@@ -1,4 +1,4 @@
-# Package managers / dependencies
+# Dependencies
 node_modules/
 .pnpm-store/
 .yarn/
@@ -13,8 +13,8 @@ bun.lock
 dist/
 build/
 out/
-.next/
 *.tsbuildinfo
+stellar/target/
 
 # TypeScript
 *.d.ts
@@ -28,7 +28,7 @@ coverage/
 playwright-report/
 test-results/
 
-# Environment variables
+# Environment & local keys
 .env
 .env.*.local
 .env.local
@@ -36,47 +36,19 @@ test-results/
 .env.production
 *.key
 *.pem
-*.json.keypair
 .corify/
 
-# IDE
+# IDE & OS
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 .DS_Store
-
-# Cairo / Scarb
-contracts/target/
-contracts/Scarb.lock
-
-# Deployment artifacts
-deployments.json
-*.deployed
-contracts/escrow/target/
-contracts/escrow/test-ledger/
-contracts/escrow/.anchor/
-contracts/broadcast/
-contracts/cache/
-
-# Temporary files
+Thumbs.db
 tmp/
 temp/
 *.tmp
-
-# OS
-Thumbs.db
-.DS_Store
-
-.claude/
-.codex/
-.agents/
-**/.workflow-temp-*.ts
-.omx/
-
-# Local reference workspaces and installed skills; do not ship as Corify source
-solana_coralOS/
-coral-skill-set/
-alphaclaw/
-.skills/
+node_modules
+stellar/target
+!.env.example

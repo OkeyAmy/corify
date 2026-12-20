@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GEMINI_OPENAI_BASE_URL, maybeSummarizeAuction } from '../lib/llm.js';
 import type { AuctionResult } from '../engine/auction.js';
 
+const STELLAR_ACCOUNT =
+  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+
 describe('LLM summaries', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -65,41 +68,41 @@ function fixtureResult(): AuctionResult {
     want: {
       type: 'WANT',
       requestId: 'req-1',
-      targetAddress: 'Vote111111111111111111111111111111111111111',
+      targetAddress: STELLAR_ACCOUNT,
       questionType: 'wallet_activity',
-      budgetLamports: 6_000_000,
+      budgetStroops: 6_000_000,
     },
     bids: [],
     award: {
       type: 'AWARD',
       requestId: 'req-1',
       winnerSellerId: 'whaletrace',
-      priceLamports: 2_000_000,
+      priceStroops: 2_000_000,
       scoring: [],
-      escrowReference: '11111111111111111111111111111111',
+      escrowReference: STELLAR_ACCOUNT,
     },
     deposit: {
       action: 'deposit',
       signature: 'deposit',
-      explorerUrl: 'https://explorer.solana.com/tx/deposit?cluster=devnet',
+      explorerUrl: 'https://stellar.expert/explorer/testnet/tx/deposit',
     },
     delivery: {
       type: 'DELIVERY',
       requestId: 'req-1',
-      escrowReference: '11111111111111111111111111111111',
+      escrowReference: STELLAR_ACCOUNT,
       sellerId: 'whaletrace',
       questionType: 'wallet_activity',
-      targetAddress: 'Vote111111111111111111111111111111111111111',
-      answer: { balanceLamports: 1, txCount24h: 1, largestTxLamports: 0 },
+      targetAddress: STELLAR_ACCOUNT,
+      answer: { balanceStroops: 1, txCount24h: 1, largestTxStroops: 0 },
       deliveredAtMs: 1,
     },
     verification: {
       type: 'VERIFICATION_RESULT',
       requestId: 'req-1',
-      escrowReference: '11111111111111111111111111111111',
+      escrowReference: STELLAR_ACCOUNT,
       pass: true,
       checked: {
-        field: 'balanceLamports',
+        field: 'balanceStroops',
         delivered: 1,
         reChecked: 1,
         toleranceExceeded: false,
@@ -109,7 +112,7 @@ function fixtureResult(): AuctionResult {
     settlement: {
       action: 'release',
       signature: 'release',
-      explorerUrl: 'https://explorer.solana.com/tx/release?cluster=devnet',
+      explorerUrl: 'https://stellar.expert/explorer/testnet/tx/release',
     },
     competitionNote:
       'Solo eligible seller for this beat; BID to AWARD flow still ran.',

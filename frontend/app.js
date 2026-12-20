@@ -18,9 +18,10 @@ const dataMode = document.querySelector('#data-mode');
 const settlementMode = document.querySelector('#settlement-mode');
 
 const defaults = {
-  wallet_activity: 'Vote111111111111111111111111111111111111111',
-  token_depth: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
-  holder_momentum: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+  wallet_activity: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
+  token_depth: 'USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
+  holder_momentum:
+    'USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
 };
 
 const labels = {
@@ -28,7 +29,7 @@ const labels = {
   depthscan: 'DepthScan',
   pulsecheck: 'PulseCheck',
   wallet_activity: 'Wallet activity',
-  token_depth: 'Token market depth',
+  token_depth: 'SDEX market depth',
   holder_momentum: 'Holder momentum',
 };
 
@@ -43,7 +44,9 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   runButton.disabled = true;
   feedState.textContent = 'running';
-  renderFeed([{ label: 'WANT', text: 'Submitting request to Corify market.' }]);
+  renderFeed([
+    { label: 'WANT', text: 'Submitting request to Corify Stellar market.' },
+  ]);
   try {
     const response = await fetch('/want', {
       method: 'POST',
@@ -51,7 +54,7 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify({
         targetAddress: targetAddress.value.trim(),
         questionType: questionType.value,
-        budgetLamports: Number(budget.value),
+        budgetStroops: Number(budget.value),
       }),
     });
     const payload = await response.json();
@@ -88,7 +91,7 @@ function renderCatalog(entries) {
           <h3>${labels[entry.sellerId]}</h3>
           <dl>
             <div><dt>Product</dt><dd>${labels[entry.questionType]}</dd></div>
-            <div><dt>Price</dt><dd>${formatLamports(entry.basePriceLamports)}${entry.maxPriceLamports ? `-${formatLamports(entry.maxPriceLamports)}` : ''}</dd></div>
+            <div><dt>Price</dt><dd>${formatUsdc(entry.basePriceStroops)}${entry.maxPriceStroops ? `–${formatUsdc(entry.maxPriceStroops)}` : ''}</dd></div>
             <div><dt>Confidence</dt><dd>${Math.round(entry.confidence * 100)}%</dd></div>
           </dl>
         </article>
@@ -112,7 +115,7 @@ function renderResult(result) {
   answerOutput.textContent = JSON.stringify(result.delivery.answer, null, 2);
   summary.textContent =
     result.consumerSummary?.text ??
-    `${labels[result.award.winnerSellerId]} won at ${formatLamports(result.award.priceLamports)} lamports. Ledger checked ${result.verification.checked.field} and chose ${result.verification.action}.`;
+    `${labels[result.award.winnerSellerId]} won at ${formatUsdc(result.award.priceStroops)}. Ledger checked ${result.verification.checked.field} and chose ${result.verification.action}.`;
   depositLink.innerHTML = link(
     result.deposit.explorerUrl,
     result.deposit.signature
@@ -129,7 +132,7 @@ function renderResult(result) {
     },
     ...result.bids.map((bid) => ({
       label: 'BID',
-      text: `${labels[bid.sellerId]} offered ${formatLamports(bid.priceLamports)} at ${Math.round(bid.confidence * 100)}% confidence.`,
+      text: `${labels[bid.sellerId]} offered ${formatUsdc(bid.priceStroops)} at ${Math.round(bid.confidence * 100)}% confidence.`,
     })),
     {
       label: 'AWARD',
@@ -137,7 +140,7 @@ function renderResult(result) {
     },
     {
       label: 'DELIVERED',
-      text: `${labels[result.delivery.sellerId]} returned sourced data.`,
+      text: `${labels[result.delivery.sellerId]} returned Horizon-sourced data.`,
     },
     {
       label: 'VERIFIED',
@@ -174,11 +177,12 @@ function renderError(error) {
   summary.innerHTML = `<span class="error">${error instanceof Error ? error.message : String(error)}</span>`;
 }
 
-function formatLamports(value) {
-  return new Intl.NumberFormat('en-US').format(value);
+function formatUsdc(stroops) {
+  return `${(stroops / 10_000_000).toFixed(2)} USDC`;
 }
 
 function shortAddress(value) {
+  if (value.length <= 16) return value;
   return `${value.slice(0, 6)}...${value.slice(-6)}`;
 }
 

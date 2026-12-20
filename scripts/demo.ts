@@ -4,14 +4,15 @@ import {
   DemoSettlementClient,
   EnvGuardedSettlementClient,
 } from '../contracts/settlement.js';
-import { FixtureDataClient, SolanaIntelligenceClient } from '../lib/data.js';
-import { loadDotEnv } from '../lib/config.js';
+import { FixtureDataClient, StellarIntelligenceClient } from '../lib/data.js';
+import { DEFAULT_HORIZON_URL, loadDotEnv } from '../lib/config.js';
 import type { MainnetDataClient } from '../lib/data.js';
 import type { WantMessage } from '../lib/types.js';
 
 loadDotEnv();
 
-const ACTIVE_WALLET = 'Vote111111111111111111111111111111111111111';
+const DEFAULT_STELLAR_ACCOUNT =
+  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
 
 async function main() {
   const data = dataClient();
@@ -20,13 +21,13 @@ async function main() {
       ? new DemoSettlementClient()
       : new EnvGuardedSettlementClient();
 
-  console.log('Corify');
+  console.log('Corify — Stellar Agent Intelligence Market');
   console.log(
-    '"Three specialist agents compete to answer one on-chain research question. The buyer pays for the best answer, not the cheapest one — and a fourth agent checks the winner\'s work against the chain before the money moves."'
+    '"Three specialist agents compete to answer one on-chain research question. The buyer pays for the best answer, not the cheapest one — and Ledger checks the winner\'s work against Horizon before Soroban escrow moves."'
   );
   console.log('');
 
-  console.log('Run 1 — happy path');
+  console.log('Run 1 — happy path (verified -> Soroban release)');
   delete process.env.DEMO_FORCE_BAD_DELIVERY;
   const happy = await runWalletScenario(data, settlement);
   console.log(`Winner: ${happy.award.winnerSellerId}`);
@@ -36,7 +37,7 @@ async function main() {
   console.log(`Explorer: ${happy.settlement.explorerUrl}`);
   console.log('');
 
-  console.log('Run 2 — forced failure');
+  console.log('Run 2 — forced failure (falsified -> Soroban refund)');
   process.env.DEMO_FORCE_BAD_DELIVERY = 'whaletrace';
   const failed = await runWalletScenario(data, settlement);
   console.log(`Winner: ${failed.award.winnerSellerId}`);
@@ -54,19 +55,19 @@ async function runWalletScenario(
   const want: WantMessage = {
     type: 'WANT',
     requestId: randomUUID(),
-    targetAddress: process.env.DEMO_WALLET_ADDRESS ?? ACTIVE_WALLET,
+    targetAddress: process.env.DEMO_WALLET_ADDRESS ?? DEFAULT_STELLAR_ACCOUNT,
     questionType: 'wallet_activity',
-    budgetLamports: 6_000_000,
+    budgetStroops: 6_000_000,
   };
   return engine.run(want);
 }
 
 function dataClient(): MainnetDataClient {
-  if (process.env.CORIFY_DATA_MODE === 'fixture')
+  if (process.env.CORIFY_DATA_MODE === 'fixture') {
     return new FixtureDataClient();
-  return new SolanaIntelligenceClient(
-    process.env.HELIUS_RPC_URL ?? '',
-    process.env.BIRDEYE_API_KEY ?? ''
+  }
+  return new StellarIntelligenceClient(
+    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL
   );
 }
 

@@ -2,13 +2,14 @@ import express from 'express';
 import type { Application } from 'express';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
+import { StrKey } from '@stellar/stellar-sdk';
 import { AuctionEngine } from '../engine/auction.js';
 import {
   DemoSettlementClient,
   EnvGuardedSettlementClient,
 } from '../contracts/settlement.js';
-import { loadDotEnv } from '../lib/config.js';
-import { FixtureDataClient, SolanaIntelligenceClient } from '../lib/data.js';
+import { DEFAULT_HORIZON_URL, loadDotEnv } from '../lib/config.js';
+import { FixtureDataClient, StellarIntelligenceClient } from '../lib/data.js';
 import type { MainnetDataClient } from '../lib/data.js';
 import type { QuestionType, WantMessage } from '../lib/types.js';
 import { maybeSummarizeAuction } from '../lib/llm.js';
@@ -23,6 +24,7 @@ export function createApp(): Application {
     res.json({
       ok: true,
       service: 'corify',
+      network: 'stellar',
       dataMode: process.env.CORIFY_DATA_MODE ?? 'live',
       settlementMode: process.env.CORIFY_SETTLEMENT_MODE ?? 'live',
     });
@@ -33,20 +35,23 @@ export function createApp(): Application {
       {
         sellerId: 'whaletrace',
         questionType: 'wallet_activity',
-        basePriceLamports: 2_000_000,
+        basePriceStroops: 2_000_000,
+        asset: 'USDC',
         confidence: 0.9,
       },
       {
         sellerId: 'depthscan',
         questionType: 'token_depth',
-        basePriceLamports: 5_000_000,
+        basePriceStroops: 5_000_000,
+        asset: 'USDC',
         confidence: 0.95,
       },
       {
         sellerId: 'pulsecheck',
         questionType: 'holder_momentum',
-        basePriceLamports: 3_000_000,
-        maxPriceLamports: 6_000_000,
+        basePriceStroops: 3_000_000,
+        maxPriceStroops: 6_000_000,
+        asset: 'USDC',
         confidence: 0.7,
       },
     ]);
@@ -88,27 +93,50 @@ export function parseWant(body: unknown): WantMessage {
   const input = body as Partial<WantMessage>;
   if (
     typeof input.targetAddress !== 'string' ||
-    input.targetAddress.length < 32
+    !isValidStellarTarget(input.targetAddress)
   ) {
-    throw new Error('targetAddress must be a base58 wallet or mint address');
+    throw new Error(
+      'targetAddress must be a Stellar G-address, C-contract, XLM, or CODE:ISSUER asset'
+    );
   }
   if (!isQuestionType(input.questionType)) {
     throw new Error(
       'questionType must be wallet_activity, token_depth, or holder_momentum'
     );
   }
-  const budgetLamports = Number(input.budgetLamports);
-  if (!Number.isInteger(budgetLamports) || budgetLamports <= 0) {
-    throw new Error('budgetLamports must be a positive integer');
+  const budgetStroops = Number(input.budgetStroops);
+  if (!Number.isInteger(budgetStroops) || budgetStroops <= 0) {
+    throw new Error('budgetStroops must be a positive integer');
   }
   return {
     type: 'WANT',
     requestId:
       typeof input.requestId === 'string' ? input.requestId : randomUUID(),
-    targetAddress: input.targetAddress,
+    targetAddress: input.targetAddress.trim(),
     questionType: input.questionType,
-    budgetLamports,
+    budgetStroops,
   };
+}
+
+export function isValidStellarTarget(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.toUpperCase() === 'XLM' || trimmed === 'native') return true;
+  if (
+    StrKey.isValidEd25519PublicKey(trimmed) ||
+    StrKey.isValidContract(trimmed)
+  ) {
+    return true;
+  }
+  const parts = trimmed.split(':');
+  if (parts.length === 2) {
+    const [code, issuer] = parts;
+    return (
+      Boolean(code && code.length >= 1 && code.length <= 12) &&
+      Boolean(issuer && StrKey.isValidEd25519PublicKey(issuer))
+    );
+  }
+  return false;
 }
 
 function isQuestionType(value: unknown): value is QuestionType {
@@ -120,17 +148,18 @@ function isQuestionType(value: unknown): value is QuestionType {
 }
 
 function dataClient(): MainnetDataClient {
-  if (process.env.CORIFY_DATA_MODE === 'fixture')
+  if (process.env.CORIFY_DATA_MODE === 'fixture') {
     return new FixtureDataClient();
-  return new SolanaIntelligenceClient(
-    process.env.HELIUS_RPC_URL ?? '',
-    process.env.BIRDEYE_API_KEY ?? ''
+  }
+  return new StellarIntelligenceClient(
+    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL
   );
 }
 
 function settlementClient() {
-  if (process.env.CORIFY_SETTLEMENT_MODE === 'offline')
+  if (process.env.CORIFY_SETTLEMENT_MODE === 'offline') {
     return new DemoSettlementClient();
+  }
   return new EnvGuardedSettlementClient();
 }
 

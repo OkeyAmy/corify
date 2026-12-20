@@ -1,11 +1,15 @@
+import { DEFAULT_HORIZON_URL } from '../../lib/config.js';
 import type { MainnetDataClient } from '../../lib/data.js';
-import { FixtureDataClient, SolanaIntelligenceClient } from '../../lib/data.js';
+import {
+  FixtureDataClient,
+  StellarIntelligenceClient,
+} from '../../lib/data.js';
 
 export function agentDataClient(): MainnetDataClient {
-  if (process.env.CORIFY_DATA_MODE === 'fixture')
+  if (process.env.CORIFY_DATA_MODE === 'fixture') {
     return new FixtureDataClient();
-  return new SolanaIntelligenceClient(
-    process.env.HELIUS_RPC_URL ?? '',
-    process.env.BIRDEYE_API_KEY ?? ''
+  }
+  return new StellarIntelligenceClient(
+    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL
   );
 }

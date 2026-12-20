@@ -15,16 +15,16 @@ export function createWhaleTrace(data: MainnetDataClient): SellerAgent {
         type: 'BID',
         requestId: want.requestId,
         sellerId: 'whaletrace',
-        priceLamports: 2_000_000,
+        priceStroops: 2_000_000,
         confidence: 0.9,
         etaMs: 3_000,
-        claimSummary: 'balance + 24h tx count + largest tx in window',
+        claimSummary: 'XLM balance + 24h payment count + largest tx in window',
       };
     },
     async deliver(want: WantMessage): Promise<DeliveryMessage> {
       const answer = await data.getWalletActivity(want.targetAddress);
       if (process.env.DEMO_FORCE_BAD_DELIVERY === 'whaletrace') {
-        answer.balanceLamports += 1_000_000_000;
+        answer.balanceStroops += 10_000_000;
       }
       return {
         type: 'DELIVERY',

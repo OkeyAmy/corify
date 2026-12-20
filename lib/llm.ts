@@ -134,7 +134,7 @@ function summaryMessages(result: AuctionResult): Array<ChatMessage> {
     {
       role: 'system',
       content:
-        'You write concise consumer-facing Solana research briefs. Do not invent facts. Mention the winning specialist, checked field, verification action, and the practical meaning in plain language.',
+        'You write concise consumer-facing Stellar research briefs. Do not invent facts. Mention the winning specialist, checked field, verification action, and the practical meaning in plain language.',
     },
     {
       role: 'user',
@@ -142,7 +142,7 @@ function summaryMessages(result: AuctionResult): Array<ChatMessage> {
         questionType: result.want.questionType,
         targetAddress: result.want.targetAddress,
         winner: result.award.winnerSellerId,
-        priceLamports: result.award.priceLamports,
+        priceStroops: result.award.priceStroops,
         answer: result.delivery.answer,
         checked: result.verification.checked,
         action: result.verification.action,

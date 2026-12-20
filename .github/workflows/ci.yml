@@ -52,3 +52,27 @@ jobs:
           name: coverage-${{ github.sha }}
           path: coverage
           if-no-files-found: ignore
+
+  soroban:
+    name: soroban • cargo test • wasm build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: stellar
+
+      - name: Run Soroban unit tests
+        run: cargo test --manifest-path stellar/Cargo.toml
+
+      - name: Install Stellar CLI
+        run: cargo install --locked stellar-cli
+
+      - name: Build Soroban contract WASM
+        working-directory: stellar
+        run: stellar contract build

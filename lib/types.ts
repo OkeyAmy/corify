@@ -10,14 +10,14 @@ export interface WantMessage {
   requestId: string;
   targetAddress: string;
   questionType: QuestionType;
-  budgetLamports: number;
+  budgetStroops: number;
 }
 
 export interface BidMessage {
   type: 'BID';
   requestId: string;
   sellerId: SellerId;
-  priceLamports: number;
+  priceStroops: number;
   confidence: number;
   etaMs: number;
   claimSummary: string;
@@ -26,7 +26,7 @@ export interface BidMessage {
 export interface ScoringEntry {
   sellerId: SellerId;
   confidence: number;
-  priceLamports: number;
+  priceStroops: number;
   score: number;
 }
 
@@ -34,15 +34,15 @@ export interface AwardMessage {
   type: 'AWARD';
   requestId: string;
   winnerSellerId: SellerId;
-  priceLamports: number;
+  priceStroops: number;
   scoring: Array<ScoringEntry>;
   escrowReference: string;
 }
 
 export interface WalletActivityAnswer {
-  balanceLamports: number;
+  balanceStroops: number;
   txCount24h: number;
-  largestTxLamports: number;
+  largestTxStroops: number;
 }
 
 export interface TokenDepthAnswer {

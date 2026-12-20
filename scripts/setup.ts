@@ -1,9 +1,15 @@
-import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { Keypair } from '@solana/web3.js';
-import { configFromEnv, loadDotEnv, validateSetup } from '../lib/config.js';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import {
+  DEFAULT_HORIZON_URL,
+  DEFAULT_SOROBAN_TESTNET_RPC_URL,
+  DEFAULT_TESTNET_PASSPHRASE,
+  configFromEnv,
+  loadDotEnv,
+  validateSetup,
+} from '../lib/config.js';
 
 loadDotEnv();
 
@@ -26,61 +32,30 @@ async function createLocalKeys(): Promise<void> {
   const buyer = await ensureKeypair(`${base}/buyer.json`);
   const ledger = await ensureKeypair(`${base}/ledger.json`);
   const seller = await ensureKeypair(`${base}/seller.json`);
-  const coralSession = await ensureKeypair(`${base}/coral-session.json`);
-  const escrowProgram = await ensureKeypair(
-    `${base}/corify-escrow-program.json`
-  );
+
   await updateEnvFile({
-    CORAL_AUTH_KEY:
-      process.env.CORAL_AUTH_KEY ??
-      `corify-local-${randomBytes(24).toString('hex')}`,
-    CORAL_BASE_URL: process.env.CORAL_BASE_URL ?? 'http://localhost:5555',
-    CORAL_CONNECTION_URL:
-      process.env.CORAL_CONNECTION_URL ?? 'stdio://corify-local',
-    CORIFY_ESCROW_PROGRAM_ID: escrowProgram.publicKey,
-    DEVNET_KEYPAIR_PATH: buyer.path,
+    STELLAR_HORIZON_URL: process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL,
+    STELLAR_SOROBAN_RPC_URL:
+      process.env.STELLAR_SOROBAN_RPC_URL ?? DEFAULT_SOROBAN_TESTNET_RPC_URL,
+    STELLAR_NETWORK_PASSPHRASE:
+      process.env.STELLAR_NETWORK_PASSPHRASE ?? DEFAULT_TESTNET_PASSPHRASE,
+    BUYER_KEYPAIR_PATH: buyer.path,
     LEDGER_KEYPAIR_PATH: ledger.path,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? '',
-    LLM_BASE_URL:
-      process.env.LLM_BASE_URL ??
-      'https://generativelanguage.googleapis.com/v1beta/openai/',
-    LLM_MODEL: process.env.LLM_MODEL ?? 'gemini-3.5-flash',
-    LLM_PROVIDER: process.env.LLM_PROVIDER ?? 'gemini',
     SELLER_KEYPAIR_PATH: seller.path,
     SELLER_PUBLIC_KEY: seller.publicKey,
-    CORAL_SESSION_KEYPAIR_PATH: coralSession.path,
   });
 
-  process.stdout.write(`Created local devnet key files:\n`);
-  process.stdout.write(`DEVNET_KEYPAIR_PATH=${buyer.path}\n`);
+  process.stdout.write('Created local Stellar testnet key files:\n');
+  process.stdout.write(`BUYER_KEYPAIR_PATH=${buyer.path}\n`);
+  process.stdout.write(`BUYER_PUBLIC_KEY=${buyer.publicKey}\n`);
   process.stdout.write(`LEDGER_KEYPAIR_PATH=${ledger.path}\n`);
+  process.stdout.write(`LEDGER_PUBLIC_KEY=${ledger.publicKey}\n`);
   process.stdout.write(`SELLER_KEYPAIR_PATH=${seller.path}\n`);
   process.stdout.write(`SELLER_PUBLIC_KEY=${seller.publicKey}\n`);
-  process.stdout.write(`CORAL_SESSION_KEYPAIR_PATH=${coralSession.path}\n`);
+  process.stdout.write('\nFund accounts on Stellar testnet via Friendbot:\n');
+  process.stdout.write('pnpm run setup:fund\n');
   process.stdout.write(
-    `CORIFY_ESCROW_PROGRAM_KEYPAIR_PATH=${escrowProgram.path}\n`
-  );
-  process.stdout.write(`CORIFY_ESCROW_PROGRAM_ID=${escrowProgram.publicKey}\n`);
-  process.stdout.write('CORAL_BASE_URL=http://localhost:5555\n');
-  process.stdout.write('CORAL_CONNECTION_URL=stdio://corify-local\n');
-  process.stdout.write('CORAL_AUTH_KEY=<generated local token in .env>\n');
-  process.stdout.write('LLM_PROVIDER=gemini\n');
-  process.stdout.write('LLM_MODEL=gemini-3.5-flash\n');
-  process.stdout.write(
-    'LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/\n'
-  );
-  process.stdout.write(
-    'GEMINI_API_KEY=<add your Google AI Studio key in .env>\n'
-  );
-  process.stdout.write('\nFund buyer and ledger on devnet:\n');
-  process.stdout.write(`solana airdrop 2 ${buyer.publicKey} --url devnet\n`);
-  process.stdout.write(`solana airdrop 1 ${ledger.publicKey} --url devnet\n`);
-  process.stdout.write(`solana airdrop 1 ${seller.publicKey} --url devnet\n`);
-  process.stdout.write(
-    '\nDeploy the escrow program with the generated program keypair, then keep CORIFY_ESCROW_PROGRAM_ID set to that program id.\n'
-  );
-  process.stdout.write(
-    '.env was updated with local key paths, local Coral defaults, seller public key, and escrow program id.\n'
+    '\nDeploy stellar/contracts/intel-escrow to testnet and set STELLAR_ESCROW_CONTRACT_ID and STELLAR_ESCROW_ASSET_ID in .env.\n'
   );
 }
 
@@ -88,20 +63,29 @@ async function ensureKeypair(
   path: string
 ): Promise<{ path: string; publicKey: string }> {
   if (existsSync(path)) {
-    const bytes = JSON.parse(await readFile(path, 'utf8')) as Array<number>;
-    return {
-      path,
-      publicKey: Keypair.fromSecretKey(
-        Uint8Array.from(bytes)
-      ).publicKey.toBase58(),
+    const parsed = JSON.parse(await readFile(path, 'utf8')) as {
+      secretKey?: string;
     };
+    if (parsed.secretKey && StrKey.isValidEd25519SecretSeed(parsed.secretKey)) {
+      const kp = Keypair.fromSecret(parsed.secretKey);
+      return { path, publicKey: kp.publicKey() };
+    }
   }
   await mkdir(dirname(path), { recursive: true });
-  const keypair = Keypair.generate();
-  await writeFile(path, JSON.stringify([...keypair.secretKey]), {
-    mode: 0o600,
-  });
-  return { path, publicKey: keypair.publicKey.toBase58() };
+  const keypair = Keypair.random();
+  await writeFile(
+    path,
+    JSON.stringify(
+      {
+        publicKey: keypair.publicKey(),
+        secretKey: keypair.secret(),
+      },
+      null,
+      2
+    ),
+    { mode: 0o600 }
+  );
+  return { path, publicKey: keypair.publicKey() };
 }
 
 function printChecks(): void {
@@ -112,10 +96,9 @@ function printChecks(): void {
       `${check.ok ? 'OK' : 'MISSING'} ${check.name} - ${check.detail}\n`
     );
   }
-  const failedRequired = checks.filter(
-    (check) => !check.ok && !check.name.startsWith('CORAL_')
-  );
-  if (failedRequired.length > 0) process.exitCode = 1;
+  if (checks.some((check) => !check.ok)) {
+    process.exitCode = 1;
+  }
 }
 
 async function updateEnvFile(updates: Record<string, string>): Promise<void> {
@@ -139,8 +122,6 @@ async function updateEnvFile(updates: Record<string, string>): Promise<void> {
   await writeFile(
     path,
     `${lines.filter((line, index) => line.length > 0 || index < lines.length - 1).join('\n')}\n`,
-    {
-      mode: 0o600,
-    }
+    { mode: 0o600 }
   );
 }

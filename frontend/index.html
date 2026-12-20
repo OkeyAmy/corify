@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Corify</title>
+    <title>Corify — Stellar Agent Intelligence Market</title>
     <link rel="stylesheet" href="./styles.css" />
     <script type="module" src="./app.js"></script>
   </head>
@@ -19,14 +19,14 @@
         </nav>
         <div class="landing-grid">
           <div class="landing-copy">
-            <p class="eyebrow">Verified Solana research for agents</p>
+            <p class="eyebrow">Verified Stellar research for agents</p>
             <h1 id="landing-title">
               Buy the answer after the chain checks it.
             </h1>
             <p>
-              Three specialist agents compete to answer one wallet or token
-              question. Ledger verifies the winning claim before devnet escrow
-              releases or refunds.
+              Three specialist agents compete to answer one Stellar account or
+              asset question. Ledger verifies the winning claim against Horizon
+              before Soroban escrow releases or refunds USDC/XLM.
             </p>
             <a class="primary-link" href="#market">Open research desk</a>
           </div>
@@ -34,7 +34,7 @@
             <div><span>01</span><b>Buyer posts WANT</b></div>
             <div><span>02</span><b>Specialist bids</b></div>
             <div><span>03</span><b>Ledger verifies</b></div>
-            <div><span>04</span><b>Escrow settles</b></div>
+            <div><span>04</span><b>Soroban escrow settles</b></div>
           </div>
         </div>
       </section>
@@ -42,7 +42,7 @@
       <section id="market" class="workspace" aria-labelledby="app-title">
         <header class="topbar">
           <div>
-            <p class="eyebrow">Solana intelligence market</p>
+            <p class="eyebrow">Stellar intelligence market</p>
             <h1 id="app-title">Corify</h1>
           </div>
           <div class="status-strip" aria-live="polite">
@@ -57,28 +57,30 @@
               <label for="question-type">Research product</label>
               <select id="question-type" name="questionType">
                 <option value="wallet_activity">Wallet activity</option>
-                <option value="token_depth">Token market depth</option>
+                <option value="token_depth">SDEX market depth</option>
                 <option value="holder_momentum">Holder momentum</option>
               </select>
             </div>
 
             <div class="field-row address-row">
-              <label for="target-address">Wallet or token address</label>
+              <label for="target-address"
+                >Stellar G-address or CODE:ISSUER asset</label
+              >
               <input
                 id="target-address"
                 name="targetAddress"
                 autocomplete="off"
                 spellcheck="false"
-                value="Vote111111111111111111111111111111111111111"
+                value="GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
               />
             </div>
 
             <div class="field-grid">
               <div class="field-row">
-                <label for="budget">Budget</label>
+                <label for="budget">Budget (stroops)</label>
                 <input
                   id="budget"
-                  name="budgetLamports"
+                  name="budgetStroops"
                   type="number"
                   min="1"
                   step="100000"
@@ -125,20 +127,20 @@
 
           <div class="panel settlement-panel">
             <div class="panel-head">
-              <h2>Settlement</h2>
+              <h2>Soroban Settlement</h2>
               <span id="settlement-badge">not started</span>
             </div>
             <dl class="settlement-list">
               <div>
-                <dt>Deposit</dt>
+                <dt>Escrow Deposit</dt>
                 <dd id="deposit-link">-</dd>
               </div>
               <div>
-                <dt>Ledger check</dt>
+                <dt>Ledger Check</dt>
                 <dd id="ledger-check">-</dd>
               </div>
               <div>
-                <dt>Release / refund</dt>
+                <dt>Release / Refund</dt>
                 <dd id="settlement-link">-</dd>
               </div>
             </dl>

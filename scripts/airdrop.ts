@@ -1,59 +1,43 @@
 import { readFile } from 'node:fs/promises';
-import { Connection, Keypair, LAMPORTS_PER_SOL } from '@solana/web3.js';
-import type { PublicKey } from '@solana/web3.js';
-import { loadDotEnv, configFromEnv } from '../lib/config.js';
+import { Keypair } from '@stellar/stellar-sdk';
+import { configFromEnv, loadDotEnv } from '../lib/config.js';
 
 loadDotEnv();
 
 const config = configFromEnv();
-if (/mainnet/i.test(config.solanaRpcUrl))
-  throw new Error(`Refusing airdrop on mainnet RPC ${config.solanaRpcUrl}`);
+if (/mainnet|pubnet/i.test(config.stellarSorobanRpcUrl)) {
+  throw new Error(
+    `Refusing Friendbot funding on mainnet RPC ${config.stellarSorobanRpcUrl}`
+  );
+}
 
-const connection = new Connection(config.solanaRpcUrl, 'confirmed');
 const targets = [
-  { name: 'buyer', path: config.devnetKeypairPath, sol: 1 },
-  { name: 'ledger', path: config.ledgerKeypairPath, sol: 0.5 },
-  { name: 'seller', path: config.sellerKeypairPath, sol: 0.5 },
+  { name: 'buyer', path: config.buyerKeypairPath },
+  { name: 'ledger', path: config.ledgerKeypairPath },
+  { name: 'seller', path: config.sellerKeypairPath },
 ];
 
 for (const target of targets) {
   if (!target.path) throw new Error(`${target.name} keypair path is missing`);
   const keypair = await keypairFromFile(target.path);
-  await requestAirdrop(target.name, keypair.publicKey, target.sol).catch(
-    async (error: unknown) => {
-      process.stderr.write(
-        `${target.name} airdrop failed: ${error instanceof Error ? error.message : String(error)}\n`
-      );
-      const balance = await connection
-        .getBalance(keypair.publicKey)
-        .catch(() => -1);
-      process.stderr.write(
-        `${target.name} currentBalanceLamports=${String(balance)}\n`
-      );
-      process.exitCode = 1;
-    }
+  const pubkey = keypair.publicKey();
+  const res = await fetch(
+    `https://friendbot.stellar.org?addr=${encodeURIComponent(pubkey)}`
   );
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    process.stderr.write(
+      `${target.name} (${pubkey}) Friendbot failed: HTTP ${String(res.status)} ${body.slice(0, 140)}\n`
+    );
+    process.exitCode = 1;
+    continue;
+  }
+  process.stdout.write(`${target.name} ${pubkey} funded via Friendbot\n`);
 }
 
 async function keypairFromFile(path: string): Promise<Keypair> {
-  const bytes = JSON.parse(await readFile(path, 'utf8')) as Array<number>;
-  return Keypair.fromSecretKey(Uint8Array.from(bytes));
-}
-
-async function requestAirdrop(
-  name: string,
-  publicKey: PublicKey,
-  sol: number
-): Promise<void> {
-  const before = await connection.getBalance(publicKey);
-  const signature = await connection.requestAirdrop(
-    publicKey,
-    Math.round(sol * LAMPORTS_PER_SOL)
-  );
-  const latest = await connection.getLatestBlockhash();
-  await connection.confirmTransaction({ signature, ...latest }, 'confirmed');
-  const after = await connection.getBalance(publicKey);
-  process.stdout.write(
-    `${name} ${publicKey.toBase58()} airdrop=${signature} before=${String(before)} after=${String(after)}\n`
-  );
+  const raw = JSON.parse(await readFile(path, 'utf8')) as {
+    secretKey: string;
+  };
+  return Keypair.fromSecret(raw.secretKey);
 }

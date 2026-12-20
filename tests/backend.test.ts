@@ -2,6 +2,9 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp, parseWant } from '../backend/server.js';
 
+const STELLAR_ACCOUNT =
+  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+
 describe('Corify backend', () => {
   it('exposes health and catalog endpoints', async () => {
     const app = createApp();
@@ -10,6 +13,7 @@ describe('Corify backend', () => {
     const catalog = await request(app).get('/catalog').expect(200);
 
     expect(health.body.service).toBe('corify');
+    expect(health.body.network).toBe('stellar');
     expect(
       catalog.body.map((entry: { sellerId: string }) => entry.sellerId)
     ).toEqual(['whaletrace', 'depthscan', 'pulsecheck']);
@@ -29,31 +33,33 @@ describe('Corify backend', () => {
     const res = await request(createApp())
       .post('/want')
       .send({
-        targetAddress: 'Vote111111111111111111111111111111111111111',
+        targetAddress: STELLAR_ACCOUNT,
         questionType: 'wallet_activity',
-        budgetLamports: 6_000_000,
+        budgetStroops: 6_000_000,
       })
       .expect(200);
 
     expect(res.body.award.winnerSellerId).toBe('whaletrace');
     expect(res.body.verification.action).toBe('release');
-    expect(res.body.settlement.explorerUrl).toContain('cluster=devnet');
+    expect(res.body.settlement.explorerUrl).toContain(
+      'stellar.expert/explorer/testnet/tx/'
+    );
     vi.unstubAllEnvs();
   });
 
   it('validates WANT payloads before running agents', () => {
     expect(() =>
       parseWant({
-        targetAddress: 'short',
+        targetAddress: 'not-a-stellar-key',
         questionType: 'wallet_activity',
-        budgetLamports: 1,
+        budgetStroops: 1,
       })
     ).toThrow('targetAddress');
     expect(() =>
       parseWant({
-        targetAddress: 'Vote111111111111111111111111111111111111111',
+        targetAddress: STELLAR_ACCOUNT,
         questionType: 'bad',
-        budgetLamports: 1,
+        budgetStroops: 1,
       })
     ).toThrow('questionType');
   });

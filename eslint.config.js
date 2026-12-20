@@ -12,20 +12,13 @@ export default [
     ignores: [
       'node_modules/**',
       'dist/**',
-      '.next/**',
       'coverage/**',
-      '.coral/**',
-      '.omx/**',
-      'alphaclaw/**',
-      'coral-skill-set/**',
-      'solana_coralOS/**',
+      'stellar/**',
       'tests/**',
       'frontend/**/*.js',
       '**/*.d.ts',
       '**/*.config.js',
-      '**/*.config.mjs',
       '**/*.config.ts',
-      'next.config.mjs',
     ],
   },
   eslint.configs.recommended,
@@ -47,7 +40,7 @@ export default [
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
   {
-    files: ['**/*.ts', '**/*.tsx'],
+    files: ['**/*.ts'],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {

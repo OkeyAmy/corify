@@ -7,15 +7,19 @@ import { AuctionEngine } from '../engine/auction.js';
 import { FixtureDataClient } from '../lib/data.js';
 import type { DeliveryMessage, WantMessage } from '../lib/types.js';
 
+const STELLAR_ACCOUNT =
+  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+const USDC_ASSET = `USDC:${STELLAR_ACCOUNT}`;
+
 const walletWant: WantMessage = {
   type: 'WANT',
   requestId: 'req-1',
-  targetAddress: 'Vote111111111111111111111111111111111111111',
+  targetAddress: STELLAR_ACCOUNT,
   questionType: 'wallet_activity',
-  budgetLamports: 6_000_000,
+  budgetStroops: 6_000_000,
 };
 
-describe('Corify auction', () => {
+describe('Corify Stellar auction', () => {
   it('routes wallet_activity to WhaleTrace and settles with a Ledger release', async () => {
     const engine = new AuctionEngine(
       new FixtureDataClient(),
@@ -30,12 +34,15 @@ describe('Corify auction', () => {
     expect(result.award.scoring[0]).toMatchObject({
       sellerId: 'whaletrace',
       confidence: 0.9,
-      priceLamports: 2_000_000,
+      priceStroops: 2_000_000,
     });
     expect(result.award.scoring[0]?.score).toBeCloseTo(0.00000045);
     expect(result.verification.pass).toBe(true);
     expect(result.settlement.action).toBe('release');
-    expect(result.settlement.explorerUrl).toContain('cluster=devnet');
+    expect(result.settlement.explorerUrl).toContain(
+      'stellar.expert/explorer/testnet/tx/'
+    );
+    expect(result.deposit.paymentUrl).toContain('web+stellar:pay?');
     expect(result.competitionNote).toContain('Solo eligible seller');
   });
 
@@ -51,9 +58,9 @@ describe('Corify auction', () => {
     expect(result.verification.pass).toBe(false);
     expect(result.verification.action).toBe('refund');
     expect(result.verification.checked).toEqual({
-      field: 'balanceLamports',
-      delivered: 42_200_000_000,
-      reChecked: 41_200_000_000,
+      field: 'balanceStroops',
+      delivered: 412_010_000_000,
+      reChecked: 412_000_000_000,
       toleranceExceeded: true,
     });
     expect(result.settlement.action).toBe('refund');
@@ -61,12 +68,12 @@ describe('Corify auction', () => {
   });
 
   it('filters over-budget bids and publishes confidence over price arithmetic', () => {
-    const award = scoreBids({ ...walletWant, budgetLamports: 3_000_000 }, [
+    const award = scoreBids({ ...walletWant, budgetStroops: 3_000_000 }, [
       {
         type: 'BID',
         requestId: 'req-1',
         sellerId: 'whaletrace',
-        priceLamports: 2_000_000,
+        priceStroops: 2_000_000,
         confidence: 0.9,
         etaMs: 3_000,
         claimSummary: 'wallet',
@@ -75,7 +82,7 @@ describe('Corify auction', () => {
         type: 'BID',
         requestId: 'req-1',
         sellerId: 'depthscan',
-        priceLamports: 5_000_000,
+        priceStroops: 5_000_000,
         confidence: 0.95,
         etaMs: 8_000,
         claimSummary: 'depth',
@@ -87,7 +94,7 @@ describe('Corify auction', () => {
     expect(award.scoring[0]?.score).toBe(0.9 / 2_000_000);
   });
 
-  it('caps PulseCheck surge pricing at 6,000,000 lamports', () => {
+  it('caps PulseCheck surge pricing at 6,000,000 stroops', () => {
     expect(pulseCheckPrice(0)).toBe(3_000_000);
     expect(pulseCheckPrice(1)).toBe(3_600_000);
     expect(pulseCheckPrice(10)).toBe(6_000_000);
@@ -109,13 +116,11 @@ describe('Ledger verifier tolerances', () => {
     const delivery: DeliveryMessage = {
       type: 'DELIVERY',
       requestId: 'req-depth',
-      escrowReference: 'escrow',
+      escrowReference: STELLAR_ACCOUNT,
       sellerId: 'depthscan',
       questionType: 'token_depth',
-      targetAddress: 'So11111111111111111111111111111111111111112',
-      answer: await delivered.getTokenDepth(
-        'So11111111111111111111111111111111111111112'
-      ),
+      targetAddress: USDC_ASSET,
+      answer: await delivered.getTokenDepth(USDC_ASSET),
       deliveredAtMs: 1,
     };
 

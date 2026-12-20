@@ -1,4 +1,4 @@
-import { Keypair } from '@solana/web3.js';
+import { Keypair } from '@stellar/stellar-sdk';
 import type {
   AwardMessage,
   BidMessage,
@@ -10,20 +10,19 @@ export function scoreBids(
   want: WantMessage,
   bids: Array<BidMessage>
 ): AwardMessage {
-  const eligible = bids.filter(
-    (bid) => bid.priceLamports <= want.budgetLamports
-  );
-  if (eligible.length === 0)
-    throw new Error(`No bids fit budget ${String(want.budgetLamports)}`);
+  const eligible = bids.filter((bid) => bid.priceStroops <= want.budgetStroops);
+  if (eligible.length === 0) {
+    throw new Error(`No bids fit budget ${String(want.budgetStroops)}`);
+  }
 
   const scoring: Array<ScoringEntry> = eligible
     .map((bid) => ({
       sellerId: bid.sellerId,
       confidence: bid.confidence,
-      priceLamports: bid.priceLamports,
-      score: bid.confidence / bid.priceLamports,
+      priceStroops: bid.priceStroops,
+      score: bid.confidence / bid.priceStroops,
     }))
-    .sort((a, b) => b.score - a.score || a.priceLamports - b.priceLamports);
+    .sort((a, b) => b.score - a.score || a.priceStroops - b.priceStroops);
 
   const winner = scoring[0];
   if (!winner) throw new Error('No winner after scoring');
@@ -32,8 +31,8 @@ export function scoreBids(
     type: 'AWARD',
     requestId: want.requestId,
     winnerSellerId: winner.sellerId,
-    priceLamports: winner.priceLamports,
+    priceStroops: winner.priceStroops,
     scoring,
-    escrowReference: Keypair.generate().publicKey.toBase58(),
+    escrowReference: Keypair.random().publicKey(),
   };
 }

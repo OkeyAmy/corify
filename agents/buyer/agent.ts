@@ -54,7 +54,7 @@ function wantFromEnv(): WantMessage {
     requestId: process.env.CORIFY_REQUEST_ID ?? randomUUID(),
     targetAddress,
     questionType,
-    budgetLamports: Number(process.env.CORIFY_BUDGET_LAMPORTS ?? 6_000_000),
+    budgetStroops: Number(process.env.CORIFY_BUDGET_STROOPS ?? 6_000_000),
   };
 }
 

@@ -15,11 +15,11 @@ export function createPulseCheck(data: MainnetDataClient): SellerAgent {
         type: 'BID',
         requestId: want.requestId,
         sellerId: 'pulsecheck',
-        priceLamports: pulseCheckPrice(concurrentRequests),
+        priceStroops: pulseCheckPrice(concurrentRequests),
         confidence: 0.7,
         etaMs: 5_000,
         claimSummary:
-          'top holder count + holder growth proxy from largest token accounts',
+          'active trustline holder count + momentum proxy from Horizon accounts',
       };
     },
     async deliver(want: WantMessage): Promise<DeliveryMessage> {

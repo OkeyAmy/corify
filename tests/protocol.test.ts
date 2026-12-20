@@ -7,14 +7,17 @@ import {
 } from '../lib/market/protocol.js';
 import type { BidMessage, WantMessage } from '../lib/types.js';
 
+const STELLAR_ACCOUNT =
+  'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+
 describe('Corify market protocol', () => {
-  it('round-trips typed JSON messages over Coral text threads', () => {
+  it('round-trips typed JSON messages over agent threads', () => {
     const want: WantMessage = {
       type: 'WANT',
       requestId: 'req-1',
-      targetAddress: 'Vote111111111111111111111111111111111111111',
+      targetAddress: STELLAR_ACCOUNT,
       questionType: 'wallet_activity',
-      budgetLamports: 6_000_000,
+      budgetStroops: 6_000_000,
     };
 
     expect(parseMarketMessage(formatMarketMessage(want))).toEqual(want);
@@ -25,10 +28,10 @@ describe('Corify market protocol', () => {
       type: 'BID',
       requestId: 'req-1',
       sellerId: 'whaletrace',
-      priceLamports: 2_000_000,
+      priceStroops: 2_000_000,
       confidence: 0.9,
       etaMs: 3_000,
-      claimSummary: 'balance + 24h tx count + largest tx in window',
+      claimSummary: 'XLM balance + 24h payment count + largest tx in window',
     };
 
     expect(parseBidMessage(formatMarketMessage(bid))).toEqual(bid);
