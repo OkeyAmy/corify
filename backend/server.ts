@@ -8,7 +8,11 @@ import {
   DemoSettlementClient,
   EnvGuardedSettlementClient,
 } from '../contracts/settlement.js';
-import { DEFAULT_HORIZON_URL, loadDotEnv } from '../lib/config.js';
+import {
+  DEFAULT_HORIZON_URL,
+  DEFAULT_SOROBAN_TESTNET_RPC_URL,
+  loadDotEnv,
+} from '../lib/config.js';
 import { FixtureDataClient, StellarIntelligenceClient } from '../lib/data.js';
 import type { MainnetDataClient } from '../lib/data.js';
 import type { QuestionType, WantMessage } from '../lib/types.js';
@@ -53,6 +57,13 @@ export function createApp(): Application {
         maxPriceStroops: 6_000_000,
         asset: 'USDC',
         confidence: 0.7,
+      },
+      {
+        sellerId: 'sorobanscan',
+        questionType: 'contract_activity',
+        basePriceStroops: 4_000_000,
+        asset: 'USDC',
+        confidence: 0.92,
       },
     ]);
   });
@@ -101,7 +112,15 @@ export function parseWant(body: unknown): WantMessage {
   }
   if (!isQuestionType(input.questionType)) {
     throw new Error(
-      'questionType must be wallet_activity, token_depth, or holder_momentum'
+      'questionType must be wallet_activity, token_depth, holder_momentum, or contract_activity'
+    );
+  }
+  if (
+    input.questionType === 'contract_activity' &&
+    !StrKey.isValidContract(input.targetAddress.trim())
+  ) {
+    throw new Error(
+      'contract_activity targetAddress must be a valid Soroban C-contract address'
     );
   }
   const budgetStroops = Number(input.budgetStroops);
@@ -143,7 +162,8 @@ function isQuestionType(value: unknown): value is QuestionType {
   return (
     value === 'wallet_activity' ||
     value === 'token_depth' ||
-    value === 'holder_momentum'
+    value === 'holder_momentum' ||
+    value === 'contract_activity'
   );
 }
 
@@ -152,7 +172,9 @@ function dataClient(): MainnetDataClient {
     return new FixtureDataClient();
   }
   return new StellarIntelligenceClient(
-    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL
+    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL,
+    fetch,
+    process.env.STELLAR_SOROBAN_RPC_URL ?? DEFAULT_SOROBAN_TESTNET_RPC_URL
   );
 }
 

@@ -1,4 +1,5 @@
 import type {
+  ContractActivityAnswer,
   DeliveryMessage,
   HolderMomentumAnswer,
   TokenDepthAnswer,
@@ -31,6 +32,28 @@ export class LedgerVerifier {
         delivered.price,
         checked.price,
         Math.abs(checked.price) * 0.02
+      );
+    }
+    if (delivery.questionType === 'contract_activity') {
+      const delivered = delivery.answer as ContractActivityAnswer;
+      const checked = await this.data.getContractActivity(
+        delivery.targetAddress
+      );
+      if (delivered.ledgerEntryCount !== checked.ledgerEntryCount) {
+        return result(
+          delivery,
+          'ledgerEntryCount',
+          delivered.ledgerEntryCount,
+          checked.ledgerEntryCount,
+          0
+        );
+      }
+      return result(
+        delivery,
+        'recentEventCount',
+        delivered.recentEventCount,
+        checked.recentEventCount,
+        2
       );
     }
     const delivered = delivery.answer as HolderMomentumAnswer;

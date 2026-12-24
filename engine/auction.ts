@@ -1,5 +1,6 @@
 import { createDepthScan } from '../agents/sellers/depthscan/index.js';
 import { createPulseCheck } from '../agents/sellers/pulsecheck/index.js';
+import { createSorobanScan } from '../agents/sellers/sorobanscan/index.js';
 import { createWhaleTrace } from '../agents/sellers/whaletrace/index.js';
 import { LedgerVerifier } from '../agents/verifier/ledger.js';
 import { scoreBids } from '../agents/buyer/scoring.js';
@@ -37,6 +38,7 @@ export class AuctionEngine {
       createWhaleTrace(data),
       createDepthScan(data),
       createPulseCheck(data),
+      createSorobanScan(data),
     ]
   ) {
     this.sellers = sellers;

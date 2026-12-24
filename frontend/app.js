@@ -22,15 +22,18 @@ const defaults = {
   token_depth: 'USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
   holder_momentum:
     'USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
+  contract_activity: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
 };
 
 const labels = {
   whaletrace: 'WhaleTrace',
   depthscan: 'DepthScan',
   pulsecheck: 'PulseCheck',
+  sorobanscan: 'SorobanScan',
   wallet_activity: 'Wallet activity',
   token_depth: 'SDEX market depth',
   holder_momentum: 'Holder momentum',
+  contract_activity: 'Soroban contract activity',
 };
 
 let catalogEntries = [];
@@ -140,7 +143,7 @@ function renderResult(result) {
     },
     {
       label: 'DELIVERED',
-      text: `${labels[result.delivery.sellerId]} returned Horizon-sourced data.`,
+      text: `${labels[result.delivery.sellerId]} returned ${result.want.questionType === 'contract_activity' ? 'Soroban RPC' : 'Horizon'}-sourced data.`,
     },
     {
       label: 'VERIFIED',

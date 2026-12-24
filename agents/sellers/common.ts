@@ -1,4 +1,7 @@
-import { DEFAULT_HORIZON_URL } from '../../lib/config.js';
+import {
+  DEFAULT_HORIZON_URL,
+  DEFAULT_SOROBAN_TESTNET_RPC_URL,
+} from '../../lib/config.js';
 import type { MainnetDataClient } from '../../lib/data.js';
 import {
   FixtureDataClient,
@@ -10,6 +13,8 @@ export function agentDataClient(): MainnetDataClient {
     return new FixtureDataClient();
   }
   return new StellarIntelligenceClient(
-    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL
+    process.env.STELLAR_HORIZON_URL ?? DEFAULT_HORIZON_URL,
+    fetch,
+    process.env.STELLAR_SOROBAN_RPC_URL ?? DEFAULT_SOROBAN_TESTNET_RPC_URL
   );
 }

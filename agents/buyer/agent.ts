@@ -8,7 +8,7 @@ import {
 import type { BidMessage, QuestionType, WantMessage } from '../../lib/types.js';
 
 const sellers = (
-  process.env.MARKET_SELLERS ?? 'whaletrace,depthscan,pulsecheck'
+  process.env.MARKET_SELLERS ?? 'whaletrace,depthscan,pulsecheck,sorobanscan'
 )
   .split(',')
   .map((seller) => seller.trim())
@@ -62,7 +62,8 @@ function parseQuestionType(value: string): QuestionType {
   if (
     value === 'wallet_activity' ||
     value === 'token_depth' ||
-    value === 'holder_momentum'
+    value === 'holder_momentum' ||
+    value === 'contract_activity'
   )
     return value;
   throw new Error(`Unsupported CORIFY_QUESTION_TYPE ${value}`);

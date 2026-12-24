@@ -42,5 +42,6 @@ describe('Corify market protocol', () => {
     expect(sellerForQuestionType('wallet_activity')).toBe('whaletrace');
     expect(sellerForQuestionType('token_depth')).toBe('depthscan');
     expect(sellerForQuestionType('holder_momentum')).toBe('pulsecheck');
+    expect(sellerForQuestionType('contract_activity')).toBe('sorobanscan');
   });
 });
