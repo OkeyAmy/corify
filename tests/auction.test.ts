@@ -4,6 +4,7 @@ import { pulseCheckPrice } from '../agents/sellers/pulsecheck/index.js';
 import { LedgerVerifier } from '../agents/verifier/ledger.js';
 import { DemoSettlementClient } from '../contracts/settlement.js';
 import { AuctionEngine } from '../engine/auction.js';
+import type { AuctionLifecycleEvent } from '../engine/auction.js';
 import { FixtureDataClient } from '../lib/data.js';
 import type { DeliveryMessage, WantMessage } from '../lib/types.js';
 
@@ -128,5 +129,51 @@ describe('Ledger verifier tolerances', () => {
 
     expect(result.pass).toBe(true);
     expect(result.action).toBe('release');
+  });
+});
+
+describe('AuctionEngine lifecycle events', () => {
+  it('emits structured stage transitions in WANT -> BID -> AWARD -> ESCROW -> DELIVERED -> VERIFY -> SETTLE order', async () => {
+    const engine = new AuctionEngine(
+      new FixtureDataClient(),
+      new DemoSettlementClient()
+    );
+    const listenerEvents: Array<AuctionLifecycleEvent> = [];
+    const callbackEvents: Array<AuctionLifecycleEvent> = [];
+
+    const unsubscribe = engine.onEvent((evt) => {
+      listenerEvents.push(evt);
+    });
+
+    const result = await engine.run(walletWant, {
+      onEvent: (evt) => {
+        callbackEvents.push(evt);
+      },
+    });
+
+    const expectedStages = [
+      'WANT',
+      'BID',
+      'AWARD',
+      'ESCROW',
+      'DELIVERED',
+      'VERIFY',
+      'SETTLE',
+    ];
+    expect(listenerEvents.map((e) => e.stage)).toEqual(expectedStages);
+    expect(callbackEvents.map((e) => e.stage)).toEqual(expectedStages);
+    expect(
+      listenerEvents.every((e) => e.requestId === walletWant.requestId)
+    ).toBe(true);
+
+    const settleEvt = listenerEvents[6];
+    expect(settleEvt?.stage).toBe('SETTLE');
+    if (settleEvt?.stage === 'SETTLE') {
+      expect(settleEvt.settlement.signature).toBe(result.settlement.signature);
+    }
+
+    unsubscribe();
+    await engine.run({ ...walletWant, requestId: 'req-2' });
+    expect(listenerEvents).toHaveLength(7);
   });
 });
