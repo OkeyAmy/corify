@@ -34,6 +34,9 @@ const labels = {
 };
 
 let catalogEntries = [];
+let activeRequestId = null;
+let liveFeedItems = [];
+let eventStream = null;
 
 questionType.addEventListener('change', () => {
   targetAddress.value = defaults[questionType.value] ?? '';
@@ -43,6 +46,12 @@ questionType.addEventListener('change', () => {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   runButton.disabled = true;
+  const requestId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `req-${Date.now()}`;
+  activeRequestId = requestId;
+  liveFeedItems = [];
   feedState.textContent = 'running';
   renderFeed([
     { label: 'WANT', text: 'Submitting request to Corify Stellar market.' },
@@ -52,6 +61,7 @@ form.addEventListener('submit', async (event) => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
+        requestId,
         targetAddress: targetAddress.value.trim(),
         questionType: questionType.value,
         budgetStroops: Number(budget.value),
@@ -80,6 +90,86 @@ async function boot() {
   settlementMode.textContent = `settlement: ${health.settlementMode}`;
   renderCatalog(catalogEntries);
   resetResult();
+  connectEventStream();
+}
+
+function connectEventStream() {
+  if (typeof EventSource === 'undefined' || eventStream) return;
+  eventStream = new EventSource('/events');
+  eventStream.addEventListener('message', (raw) => {
+    try {
+      const evt = JSON.parse(raw.data);
+      handleLifecycleEvent(evt);
+    } catch {
+      // Ignore non-JSON keepalive messages
+    }
+  });
+}
+
+function handleLifecycleEvent(evt) {
+  if (!evt || typeof evt.stage !== 'string') return;
+  if (activeRequestId && evt.requestId !== activeRequestId) return;
+  if (!activeRequestId) {
+    activeRequestId = evt.requestId;
+    liveFeedItems = [];
+  }
+  const entry = formatStageEvent(evt);
+  if (!entry) return;
+  if (evt.stage === 'WANT') {
+    liveFeedItems = [entry];
+  } else {
+    liveFeedItems.push(entry);
+  }
+  feedState.textContent =
+    evt.stage === 'SETTLE'
+      ? (evt.settlement?.action ?? 'settled')
+      : evt.stage.toLowerCase();
+  renderFeed(liveFeedItems);
+  if (evt.stage === 'SETTLE') {
+    activeRequestId = null;
+  }
+}
+
+function formatStageEvent(evt) {
+  switch (evt.stage) {
+    case 'WANT':
+      return {
+        label: 'WANT',
+        text: `${labels[evt.want.questionType] ?? evt.want.questionType} for ${shortAddress(evt.want.targetAddress)}`,
+      };
+    case 'BID':
+      return {
+        label: 'BID',
+        text: `${labels[evt.bid.sellerId] ?? evt.bid.sellerId} offered ${formatUsdc(evt.bid.priceStroops)} at ${Math.round(evt.bid.confidence * 100)}% confidence.`,
+      };
+    case 'AWARD':
+      return {
+        label: 'AWARD',
+        text: `${labels[evt.award.winnerSellerId] ?? evt.award.winnerSellerId} scored ${evt.award.scoring[0]?.score ?? 0}. ${evt.competitionNote}`,
+      };
+    case 'ESCROW':
+      return {
+        label: 'ESCROW',
+        text: `Deposited escrow (${shortAddress(evt.deposit.signature)}).`,
+      };
+    case 'DELIVERED':
+      return {
+        label: 'DELIVERED',
+        text: `${labels[evt.delivery.sellerId] ?? evt.delivery.sellerId} returned Horizon-sourced data.`,
+      };
+    case 'VERIFY':
+      return {
+        label: 'VERIFY',
+        text: `Ledger chose ${evt.verification.action}: ${evt.verification.reason ?? 'check passed'}.`,
+      };
+    case 'SETTLE':
+      return {
+        label: 'SETTLE',
+        text: `Escrow ${evt.settlement.action} settled (${shortAddress(evt.settlement.signature)}).`,
+      };
+    default:
+      return null;
+  }
 }
 
 function renderCatalog(entries) {
@@ -139,12 +229,20 @@ function renderResult(result) {
       text: `${labels[result.award.winnerSellerId]} scored ${result.award.scoring[0]?.score ?? 0}. ${result.competitionNote}`,
     },
     {
+      label: 'ESCROW',
+      text: `Deposited escrow (${shortAddress(result.deposit.signature)}).`,
+    },
+    {
       label: 'DELIVERED',
       text: `${labels[result.delivery.sellerId]} returned Horizon-sourced data.`,
     },
     {
-      label: 'VERIFIED',
+      label: 'VERIFY',
       text: `Ledger chose ${result.verification.action}: ${result.verification.reason ?? 'check passed'}.`,
+    },
+    {
+      label: 'SETTLE',
+      text: `Escrow ${result.settlement.action} settled (${shortAddress(result.settlement.signature)}).`,
     },
   ]);
 }
