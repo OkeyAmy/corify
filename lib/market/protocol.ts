@@ -96,5 +96,6 @@ export function parseVerificationResultMessage(
 export function sellerForQuestionType(questionType: QuestionType): SellerId {
   if (questionType === 'wallet_activity') return 'whaletrace';
   if (questionType === 'token_depth') return 'depthscan';
+  if (questionType === 'contract_activity') return 'sorobanscan';
   return 'pulsecheck';
 }

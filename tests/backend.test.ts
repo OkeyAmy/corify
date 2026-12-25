@@ -4,6 +4,8 @@ import { createApp, parseWant } from '../backend/server.js';
 
 const STELLAR_ACCOUNT =
   'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+const SOROBAN_CONTRACT =
+  'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
 describe('Corify backend', () => {
   it('exposes health and catalog endpoints', async () => {
@@ -16,7 +18,7 @@ describe('Corify backend', () => {
     expect(health.body.network).toBe('stellar');
     expect(
       catalog.body.map((entry: { sellerId: string }) => entry.sellerId)
-    ).toEqual(['whaletrace', 'depthscan', 'pulsecheck']);
+    ).toEqual(['whaletrace', 'depthscan', 'pulsecheck', 'sorobanscan']);
   });
 
   it('serves the consumer frontend', async () => {
@@ -62,5 +64,19 @@ describe('Corify backend', () => {
         budgetStroops: 1,
       })
     ).toThrow('questionType');
+    expect(() =>
+      parseWant({
+        targetAddress: STELLAR_ACCOUNT,
+        questionType: 'contract_activity',
+        budgetStroops: 6_000_000,
+      })
+    ).toThrow('Soroban C-contract');
+    expect(
+      parseWant({
+        targetAddress: SOROBAN_CONTRACT,
+        questionType: 'contract_activity',
+        budgetStroops: 6_000_000,
+      }).questionType
+    ).toBe('contract_activity');
   });
 });

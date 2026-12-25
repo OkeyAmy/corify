@@ -1,9 +1,14 @@
 export type QuestionType =
   | 'wallet_activity'
   | 'token_depth'
-  | 'holder_momentum';
+  | 'holder_momentum'
+  | 'contract_activity';
 
-export type SellerId = 'whaletrace' | 'depthscan' | 'pulsecheck';
+export type SellerId =
+  | 'whaletrace'
+  | 'depthscan'
+  | 'pulsecheck'
+  | 'sorobanscan';
 
 export interface WantMessage {
   type: 'WANT';
@@ -57,10 +62,18 @@ export interface HolderMomentumAnswer {
   growthRate: number;
 }
 
+export interface ContractActivityAnswer {
+  ledgerEntryCount: number;
+  recentEventCount: number;
+  latestEventLedger: number;
+  hasInstanceStorage: boolean;
+}
+
 export type DeliveryAnswer =
   | WalletActivityAnswer
   | TokenDepthAnswer
-  | HolderMomentumAnswer;
+  | HolderMomentumAnswer
+  | ContractActivityAnswer;
 
 export interface DeliveryMessage {
   type: 'DELIVERY';

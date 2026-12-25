@@ -24,9 +24,10 @@
               Buy the answer after the chain checks it.
             </h1>
             <p>
-              Three specialist agents compete to answer one Stellar account or
-              asset question. Ledger verifies the winning claim against Horizon
-              before Soroban escrow releases or refunds USDC/XLM.
+              Four specialist agents compete to answer one Stellar account,
+              asset, or Soroban contract question. Ledger verifies the winning
+              claim against Horizon or Soroban RPC before Soroban escrow
+              releases or refunds USDC/XLM.
             </p>
             <a class="primary-link" href="#market">Open research desk</a>
           </div>
@@ -59,12 +60,15 @@
                 <option value="wallet_activity">Wallet activity</option>
                 <option value="token_depth">SDEX market depth</option>
                 <option value="holder_momentum">Holder momentum</option>
+                <option value="contract_activity">
+                  Soroban contract activity
+                </option>
               </select>
             </div>
 
             <div class="field-row address-row">
               <label for="target-address"
-                >Stellar G-address or CODE:ISSUER asset</label
+                >Stellar G-address, C-contract, or CODE:ISSUER asset</label
               >
               <input
                 id="target-address"
